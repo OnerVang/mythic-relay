@@ -1,12 +1,32 @@
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
 const WebSocket = require('ws');
-const port = process.env.PORT || 8080;
-const wss = new WebSocket.Server({ port });
 
+const port = process.env.PORT || 8080;
+
+// HTTP-сервер для раздачи version.txt и update.pck
+const server = http.createServer((req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  const cleanUrl = req.url.split('?')[0];
+
+  if (cleanUrl === '/version.txt' || cleanUrl === '/update.pck') {
+    const filePath = path.join(__dirname, cleanUrl);
+    if (fs.existsSync(filePath)) {
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+      fs.createReadStream(filePath).pipe(res);
+      return;
+    }
+  }
+  res.writeHead(200, { 'Content-Type': 'text/plain' });
+  res.end('Mythic Relay & Updater Online');
+});
+
+const wss = new WebSocket.Server({ server });
 const rooms = new Map();
 
 wss.on('connection', ws => {
   let currentRoom = null;
-
   ws.on('message', raw => {
     try {
       const msg = JSON.parse(raw.toString());
@@ -34,4 +54,4 @@ wss.on('connection', ws => {
   });
 });
 
-console.log('Mythic Relay running on port', port);
+server.listen(port, () => console.log('Mythic Server running on port', port));
