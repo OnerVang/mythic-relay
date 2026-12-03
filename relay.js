@@ -53,5 +53,5 @@ wss.on('connection', ws => {
     }
   });
 });
+server.listen(port, '0.0.0.0', () => console.log('Mythic Server running on port', port));
 
-server.listen(port, () => console.log('Mythic Server running on port', port));
