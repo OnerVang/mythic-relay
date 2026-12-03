@@ -8,5 +8,5 @@ build:
   skip: false
 
 run:
-  scriptName: relay.js
+  command: npm start
   containerPort: 8080
