@@ -1,36 +1,24 @@
 const http = require('http');
-const https = require('https');
+const fs = require('fs');
+const path = require('path');
 const WebSocket = require('ws');
 
 const port = process.env.PORT || 8080;
-const GITHUB_RAW = 'https://githubusercontent.com';
-
-function proxyUrl(targetUrl, res, depth = 0) {
-  if (depth > 5) { res.writeHead(502); res.end('Too many redirects'); return; }
-  https.get(targetUrl, { headers: { 'User-Agent': 'MythicRelay/1.0' } }, ghRes => {
-    if ((ghRes.statusCode === 301 || ghRes.statusCode === 302) && ghRes.headers.location) {
-      proxyUrl(ghRes.headers.location, res, depth + 1);
-      return;
-    }
-    if (ghRes.statusCode === 200) {
-      res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
-      ghRes.pipe(res);
-    } else {
-      res.writeHead(ghRes.statusCode || 404);
-      res.end('GitHub status: ' + ghRes.statusCode);
-    }
-  }).on('error', err => {
-    res.writeHead(500);
-    res.end('Fetch error: ' + err.message);
-  });
-}
+const DATA_DIR = '/data'; // Постоянное хранилище Amvera
 
 const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   const cleanUrl = req.url.split('?')[0];
 
   if (cleanUrl === '/version.txt' || cleanUrl === '/update.pck') {
-    proxyUrl(GITHUB_RAW + cleanUrl + '?t=' + Date.now(), res);
+    const filePath = path.join(DATA_DIR, cleanUrl);
+    if (fs.existsSync(filePath)) {
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+      fs.createReadStream(filePath).pipe(res);
+    } else {
+      res.writeHead(404);
+      res.end('File not found in /data: ' + cleanUrl);
+    }
     return;
   }
 
